@@ -1,0 +1,262 @@
+@import "tailwindcss";
+
+@theme {
+  --font-pixel: "Silkscreen", ui-monospace, monospace;
+  --font-topaz: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  --amiga-bg: #2f3b4c;
+  --amiga-bezel: #8b8f98;
+  --amiga-bezel-mid: #747882;
+  --amiga-bezel-hi: #e2e5ea;
+  --amiga-bezel-lo: #2e3138;
+  --amiga-bezel-dark: #181a1f;
+  --amiga-screen: #050811;
+  --amiga-screen-alt: #0b1628;
+  --amiga-row-active: #204c8a;
+  --amiga-ink: #0f131a;
+  --amiga-crt-text: #dce6f5;
+  --amiga-accent: #ff8811;
+  --amiga-accent-2: #52f078;
+  --amiga-accent-3: #5ec8ff;
+  --amiga-warn: #ffd24d;
+  --amiga-danger: #ff4444;
+  --amiga-desk: #004f9a;
+  --amiga-scanline: rgba(0, 0, 0, 0.14);
+}
+
+[data-theme="workbench"] {
+  --amiga-bg: #00488e;
+  --amiga-bezel: #0055aa;
+  --amiga-bezel-mid: #00468c;
+  --amiga-bezel-hi: #ffffff;
+  --amiga-bezel-lo: #001c3a;
+  --amiga-bezel-dark: #000b1a;
+  --amiga-screen: #001026;
+  --amiga-screen-alt: #002046;
+  --amiga-row-active: #ff8800;
+  --amiga-ink: #ffffff;
+  --amiga-crt-text: #ffffff;
+  --amiga-accent: #ff8800;
+  --amiga-accent-2: #66ffaa;
+  --amiga-accent-3: #aaddff;
+  --amiga-desk: #003870;
+}
+
+[data-theme="amber"] {
+  --amiga-bg: #1e1812;
+  --amiga-bezel: #5c5346;
+  --amiga-bezel-mid: #4a4236;
+  --amiga-bezel-hi: #c4b59a;
+  --amiga-bezel-lo: #241e16;
+  --amiga-bezel-dark: #100c08;
+  --amiga-screen: #0c0802;
+  --amiga-screen-alt: #1a1104;
+  --amiga-row-active: #6e4406;
+  --amiga-ink: #f5e6cc;
+  --amiga-crt-text: #ffb642;
+  --amiga-accent: #ffaa22;
+  --amiga-accent-2: #ffd47a;
+  --amiga-accent-3: #ff8c1a;
+  --amiga-desk: #241c13;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--amiga-desk);
+  font-family: var(--font-topaz);
+  color: var(--amiga-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08), transparent 55%),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 3px,
+      rgba(0, 0, 0, 0.04) 3px,
+      rgba(0, 0, 0, 0.04) 4px
+    );
+}
+
+/* Authentic Amiga 3D Bevel Primitives */
+.amiga-panel {
+  background: var(--amiga-bezel);
+  border-top: 2px solid var(--amiga-bezel-hi);
+  border-left: 2px solid var(--amiga-bezel-hi);
+  border-right: 2px solid var(--amiga-bezel-lo);
+  border-bottom: 2px solid var(--amiga-bezel-lo);
+  box-shadow: 0 0 0 1px var(--amiga-bezel-dark);
+}
+
+.amiga-inset {
+  background: var(--amiga-screen);
+  border-top: 2px solid var(--amiga-bezel-lo);
+  border-left: 2px solid var(--amiga-bezel-lo);
+  border-right: 2px solid var(--amiga-bezel-hi);
+  border-bottom: 2px solid var(--amiga-bezel-hi);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.55);
+}
+
+.amiga-bezel-mid {
+  background: var(--amiga-bezel-mid);
+  border-top: 2px solid var(--amiga-bezel-lo);
+  border-left: 2px solid var(--amiga-bezel-lo);
+  border-right: 2px solid var(--amiga-bezel-hi);
+  border-bottom: 2px solid var(--amiga-bezel-hi);
+}
+
+.amiga-btn {
+  background: var(--amiga-bezel);
+  color: var(--amiga-ink);
+  border-top: 2px solid var(--amiga-bezel-hi);
+  border-left: 2px solid var(--amiga-bezel-hi);
+  border-right: 2px solid var(--amiga-bezel-lo);
+  border-bottom: 2px solid var(--amiga-bezel-lo);
+  box-shadow: 0 0 0 1px var(--amiga-bezel-dark);
+  transition: filter 80ms ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.amiga-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.amiga-btn:active:not(:disabled),
+.amiga-btn-active {
+  background: var(--amiga-bezel-mid);
+  border-top: 2px solid var(--amiga-bezel-lo);
+  border-left: 2px solid var(--amiga-bezel-lo);
+  border-right: 2px solid var(--amiga-bezel-hi);
+  border-bottom: 2px solid var(--amiga-bezel-hi);
+  box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+.amiga-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.amiga-btn:focus-visible,
+.amiga-input:focus-visible {
+  outline: 2px solid var(--amiga-accent);
+  outline-offset: 1px;
+}
+
+.amiga-input {
+  background: var(--amiga-screen);
+  color: var(--amiga-crt-text);
+  border-top: 2px solid var(--amiga-bezel-lo);
+  border-left: 2px solid var(--amiga-bezel-lo);
+  border-right: 2px solid var(--amiga-bezel-hi);
+  border-bottom: 2px solid var(--amiga-bezel-hi);
+}
+
+.crt-scanlines {
+  position: relative;
+}
+
+.crt-scanlines::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    var(--amiga-scanline) 2px,
+    var(--amiga-scanline) 3px
+  );
+  opacity: 0.5;
+}
+
+/* Custom Amiga Scrollbar */
+.amiga-scroll::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+.amiga-scroll::-webkit-scrollbar-track {
+  background: var(--amiga-bezel-mid);
+  border-left: 1px solid var(--amiga-bezel-lo);
+}
+
+.amiga-scroll::-webkit-scrollbar-thumb {
+  background: var(--amiga-bezel);
+  border-top: 2px solid var(--amiga-bezel-hi);
+  border-left: 2px solid var(--amiga-bezel-hi);
+  border-right: 2px solid var(--amiga-bezel-lo);
+  border-bottom: 2px solid var(--amiga-bezel-lo);
+}
+
+.amiga-scroll::-webkit-scrollbar-thumb:hover {
+  filter: brightness(1.1);
+}
+
+/* Classic Amiga Workbench Window Title Stripes */
+.amiga-title-stripes {
+  background-image: repeating-linear-gradient(
+    0deg,
+    var(--amiga-bezel-hi) 0px,
+    var(--amiga-bezel-hi) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+  opacity: 0.72;
+}
+
+/* Volume range slider in retro hardware style */
+.amiga-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  background: var(--amiga-screen);
+  border-top: 2px solid var(--amiga-bezel-lo);
+  border-left: 2px solid var(--amiga-bezel-lo);
+  border-right: 2px solid var(--amiga-bezel-hi);
+  border-bottom: 2px solid var(--amiga-bezel-hi);
+  cursor: pointer;
+}
+
+.amiga-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 18px;
+  background: var(--amiga-bezel);
+  border-top: 2px solid var(--amiga-bezel-hi);
+  border-left: 2px solid var(--amiga-bezel-hi);
+  border-right: 2px solid var(--amiga-bezel-lo);
+  border-bottom: 2px solid var(--amiga-bezel-lo);
+  box-shadow: 0 0 0 1px var(--amiga-bezel-dark);
+}
+
+.amiga-range::-moz-range-thumb {
+  width: 12px;
+  height: 18px;
+  border-radius: 0;
+  background: var(--amiga-bezel);
+  border-top: 2px solid var(--amiga-bezel-hi);
+  border-left: 2px solid var(--amiga-bezel-hi);
+  border-right: 2px solid var(--amiga-bezel-lo);
+  border-bottom: 2px solid var(--amiga-bezel-lo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

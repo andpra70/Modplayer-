@@ -1,0 +1,6 @@
+{
+  "name": "Amiga ModPlayer 88",
+  "description": "Player musicale identico a quello di Amiga con supporto nativo .MOD e .XM, interfaccia retro ProTracker/Workbench e 100 brani della scena House anni 88.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
