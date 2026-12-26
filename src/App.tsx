@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ChannelScopes } from './components/ChannelScopes';
 import { DiskLibrary, type LibraryFilter } from './components/DiskLibrary';
+import { ModArchivePanel } from './components/ModArchivePanel';
 import { PatternView } from './components/PatternView';
 import { SpectrumBar } from './components/SpectrumBar';
 import { HOUSE_CATALOG } from './tracker/houseCatalog';
@@ -23,6 +24,7 @@ import { AmigaTrackerEngine } from './tracker/trackerEngine';
 import type {
   AmigaTheme,
   ModuleData,
+  ModuleFormat,
   TrackerSnapshot,
   TrackCatalogEntry,
 } from './tracker/types';
@@ -84,6 +86,9 @@ export default function App() {
 
   const [filter, setFilter] = useState<LibraryFilter>('Tutti');
   const [search, setSearch] = useState('');
+  const [libraryTab, setLibraryTab] = useState<'house' | 'modarchive'>('modarchive');
+  const [archiveLoadingId, setArchiveLoadingId] = useState<string | null>(null);
+  const [activeArchiveId, setActiveArchiveId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'pattern' | 'samples'>('pattern');
   const [shuffle, setShuffle] = useState(false);
   const [loopSong, setLoopSong] = useState(true);
@@ -132,12 +137,113 @@ export default function App() {
       }
 
       setActiveTrack(track);
+      setActiveArchiveId(null);
       setCurrentMod(mod);
       engine.loadModule(mod);
       if (autoPlay) {
         engine.play();
       }
       setSnapshot(engine.getSnapshot());
+    },
+    [showNotice]
+  );
+
+  // Fetch & play real .MOD / .XM directly from ModArchive proxy
+  const handlePlayModArchive = useCallback(
+    async (item: {
+      id: string;
+      title: string;
+      artist: string;
+      fileName: string;
+      format: ModuleFormat;
+    }) => {
+      setArchiveLoadingId(item.id);
+      try {
+        const resp = await fetch(
+          `/api/modarchive/download/${encodeURIComponent(item.id)}?name=${encodeURIComponent(item.fileName)}`
+        );
+        if (!resp.ok) {
+          const errData = (await resp.json().catch(() => ({}))) as { error?: string };
+          showNotice(errData.error || 'Impossibile scaricare questo modulo da ModArchive.');
+          return;
+        }
+        const buffer = await resp.arrayBuffer();
+        const headerStr = new TextDecoder('ascii').decode(
+          new Uint8Array(buffer, 0, Math.min(17, buffer.byteLength))
+        );
+        const isXm = item.format === 'XM' || item.fileName.toLowerCase().endsWith('.xm') || headerStr.startsWith('Extended Module');
+        const parsed = isXm ? parseXm(buffer, item.fileName) : parseMod(buffer, item.fileName);
+
+        const code = `MA-${item.id}`;
+        customModulesRef.current.set(code, parsed);
+
+        const entry: TrackCatalogEntry = {
+          id: Number(item.id) || Date.now(),
+          code,
+          title: (item.title || parsed.title).slice(0, 20).toUpperCase(),
+          displayTitle: item.title || parsed.title || item.fileName,
+          artist: `${item.artist} · ModArchive`,
+          year: 1988,
+          city: `${parsed.numChannels} CH`,
+          subgenre: 'Chicago House',
+          bpm: parsed.defaultBpm,
+          keyRoot: 24,
+          scale: 'minor',
+          drumStyle: 0,
+          bassStyle: 0,
+          chordStyle: 0,
+          leadStyle: 0,
+          acidResonance: 0,
+          swing: 0,
+          lengthBars: parsed.songLength,
+          seed: 0,
+          description: `Modulo reale ${parsed.format} (${parsed.signature}) scaricato da ModArchive (#${item.id}).`,
+          isCustom: true,
+          format: parsed.format,
+          fileName: item.fileName,
+        };
+
+        setCustomTracks((prev) => [entry, ...prev.filter((p) => p.code !== code)]);
+        setActiveTrack(entry);
+        setActiveArchiveId(item.id);
+        setCurrentMod(parsed);
+        engineRef.current?.loadModule(parsed);
+        engineRef.current?.play();
+        showNotice(`In riproduzione da ModArchive: ${entry.displayTitle} (${parsed.format}, ${parsed.numChannels} CH)`);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Errore nella lettura del modulo.';
+        showNotice(`Errore ModArchive: ${msg}`);
+      } finally {
+        setArchiveLoadingId(null);
+      }
+    },
+    [showNotice]
+  );
+
+  // Save original binary .MOD / .XM from ModArchive directly to disk
+  const handleDownloadModArchive = useCallback(
+    async (item: { id: string; fileName: string }) => {
+      try {
+        const resp = await fetch(
+          `/api/modarchive/download/${encodeURIComponent(item.id)}?name=${encodeURIComponent(item.fileName)}`
+        );
+        if (!resp.ok) {
+          showNotice('Impossibile scaricare il file da ModArchive.');
+          return;
+        }
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = item.fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showNotice(`Scaricato ${item.fileName}`);
+      } catch {
+        showNotice('Download fallito.');
+      }
     },
     [showNotice]
   );
@@ -826,22 +932,63 @@ export default function App() {
           />
         </section>
 
-        {/* 100-Track '88 House Disk Archive */}
-        <DiskLibrary
-          tracks={HOUSE_CATALOG}
-          customTracks={customTracks}
-          activeTrackId={activeTrack.isCustom ? activeTrack.code : activeTrack.id}
-          playing={snapshot.playing && !snapshot.paused}
-          favorites={favorites}
-          filter={filter}
-          search={search}
-          onFilterChange={setFilter}
-          onSearchChange={setSearch}
-          onSelectTrack={(track) => loadTrackEntry(track, true)}
-          onToggleFavorite={toggleFavorite}
-          onDownloadMod={handleDownloadMod}
-          onTriggerUpload={() => fileInputRef.current?.click()}
-        />
+        {/* Library Mode Switcher: ModArchive Real Classics vs 100 House 88 Archive */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setLibraryTab('modarchive')}
+            className={`amiga-btn px-3 py-1.5 font-pixel text-[11px] whitespace-nowrap ${
+              libraryTab === 'modarchive' ? 'amiga-btn-active' : ''
+            }`}
+            style={
+              libraryTab === 'modarchive'
+                ? { background: 'var(--amiga-screen)', color: 'var(--amiga-accent)' }
+                : undefined
+            }
+          >
+            ModArchive · Classici (.MOD/.XM)
+          </button>
+          <button
+            type="button"
+            onClick={() => setLibraryTab('house')}
+            className={`amiga-btn px-3 py-1.5 font-pixel text-[11px] whitespace-nowrap ${
+              libraryTab === 'house' ? 'amiga-btn-active' : ''
+            }`}
+            style={
+              libraryTab === 'house'
+                ? { background: 'var(--amiga-screen)', color: 'var(--amiga-accent)' }
+                : undefined
+            }
+          >
+            Disk DF0 · 100 Brani House 88
+          </button>
+        </div>
+
+        {libraryTab === 'modarchive' ? (
+          <ModArchivePanel
+            loadingId={archiveLoadingId}
+            activeArchiveId={activeArchiveId}
+            playing={snapshot.playing && !snapshot.paused}
+            onPlayTrack={(item) => void handlePlayModArchive(item)}
+            onDownloadTrack={(item) => void handleDownloadModArchive(item)}
+          />
+        ) : (
+          <DiskLibrary
+            tracks={HOUSE_CATALOG}
+            customTracks={customTracks}
+            activeTrackId={activeTrack.isCustom ? activeTrack.code : activeTrack.id}
+            playing={snapshot.playing && !snapshot.paused}
+            favorites={favorites}
+            filter={filter}
+            search={search}
+            onFilterChange={setFilter}
+            onSearchChange={setSearch}
+            onSelectTrack={(track) => loadTrackEntry(track, true)}
+            onToggleFavorite={toggleFavorite}
+            onDownloadMod={handleDownloadMod}
+            onTriggerUpload={() => fileInputRef.current?.click()}
+          />
+        )}
 
         {/* Quiet Hardware Hints Footer */}
         <footer className="text-center text-[11px] text-white/75 px-2 pb-2">
